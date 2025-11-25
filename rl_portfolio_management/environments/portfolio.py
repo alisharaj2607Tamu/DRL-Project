@@ -49,7 +49,7 @@ class DataSrc(object):
         # dataframe to matrix
         self.asset_names = df.columns.levels[0].tolist()
         self.features = df.columns.levels[1].tolist()
-        data = df.as_matrix().reshape(
+        data = df.to_numpy().reshape(
             (len(df), len(self.asset_names), len(self.features)))
         self._data = np.transpose(data, (1, 0, 2))
         self._times = df.index
@@ -265,7 +265,8 @@ class PortfolioEnv(gym.Env):
         # action will be the portfolio weights [cash_bias,w1,w2...] where wn are [0, 1] for each asset
         nb_assets = len(self.src.asset_names)
         self.action_space = gym.spaces.Box(
-            0.0, 1.0, shape=nb_assets + 1)
+            0.0, 1.0, shape=(nb_assets + 1,)
+        )
 
         # get the history space from the data min and max
         if output_mode == 'EIIE':
@@ -281,8 +282,9 @@ class PortfolioEnv(gym.Env):
                 len(self.src.features)
             )
         elif output_mode == 'mlp':
-            obs_shape = (nb_assets) * window_length * \
-                (len(self.src.features))
+            obs_shape = (
+                nb_assets * window_length * len(self.src.features),
+            )
         else:
             raise Exception('Invalid value for output_mode: %s' %
                             self.output_mode)
@@ -297,6 +299,14 @@ class PortfolioEnv(gym.Env):
         })
         self._reset()
 
+    def step(self, action):
+        """Gym API compliance wrapper around legacy _step."""
+        return self._step(action)
+
+    def reset(self):
+        """Gym API compliance wrapper around legacy _reset."""
+        return self._reset()
+
     def _step(self, action):
         """
         Step the env.
@@ -307,6 +317,7 @@ class PortfolioEnv(gym.Env):
         """
         logger.debug('action: %s', action)
 
+        action = np.asarray(action, dtype=self.action_space.dtype)
         weights = np.clip(action, 0.0, 1.0)
         weights /= weights.sum() + eps
 
@@ -326,6 +337,10 @@ class PortfolioEnv(gym.Env):
         # add dates
         info['date'] = self.src.times[self.src.step].timestamp()
         info['steps'] = self.src.step
+        info = {
+            k: (float(v) if isinstance(v, np.generic) else v)
+            for k, v in info.items()
+        }
 
         self.infos.append(info)
 

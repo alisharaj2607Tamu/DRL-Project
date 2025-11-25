@@ -7,14 +7,18 @@ def sharpe(returns, freq=30, rfr=0.0):
 
 
 def MDD(X):
-    """By nicktids, see issue 15."""
+    """Maximum drawdown measured as the worst absolute drop from any peak."""
+    arr = np.asarray(X)
+    if len(arr) == 0:
+        return 0
+
+    peak = arr[0]
     mdd = 0
-    peak = X[0]
-    for x in X:
-        if x > peak: 
+    for x in arr:
+        if x > peak:
             peak = x
-        dd = (peak - x) / peak
-        if dd > mdd:
+        dd = x - peak  # <= 0
+        if dd < mdd:
             mdd = dd
     return mdd
 
