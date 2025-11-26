@@ -2,6 +2,17 @@ import pandas as pd
 from gym.envs.registration import register
 from .portfolio import PortfolioEnv
 
+from gym.envs.registration import register
+from .portfolio_discrete import DiscretePortfolioEnv
+
+# Register discrete version (wrapping the MLP variant by default)
+register(
+    id="CryptoPortfolioDiscrete-v0",
+    entry_point="rl_portfolio_management.environments.portfolio_discrete:DiscretePortfolioEnv",
+    kwargs={"base_spec_id": "CryptoPortfolioMLP-v0", "delta": 0.05},
+)
+
+
 # register our enviroment with combinations of input arguments
 df_train = pd.read_hdf('./data/poloniex_30m.hf', key='train')
 
